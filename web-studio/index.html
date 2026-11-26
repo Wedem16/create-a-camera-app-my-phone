@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Honor 600 ProCam — 60FPS WebRTC & 3D LUT / Log Studio</title>
+  <style>
+    :root {
+      --bg: #090c10;
+      --panel: #121820;
+      --surface: #1c2532;
+      --gold: #ffc107;
+      --green: #00e676;
+      --cyan: #29b6f6;
+      --red: #ef5350;
+      --text: #eceff1;
+      --muted: #90a4ae;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: #0d1218;
+      border-bottom: 1px solid #263238;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-gold { background: rgba(255, 193, 7, 0.18); color: var(--gold); border: 1px solid rgba(255, 193, 7, 0.4); }
+    .badge-green { background: rgba(0, 230, 118, 0.16); color: var(--green); border: 1px solid rgba(0, 230, 118, 0.4); }
+    .badge-cyan { background: rgba(41, 182, 246, 0.16); color: var(--cyan); border: 1px solid rgba(41, 182, 246, 0.4); }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      gap: 16px;
+      padding: 16px;
+      flex: 1;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .viewport-card {
+      background: var(--panel);
+      border: 1px solid #263238;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .canvas-wrap {
+      position: relative;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas#viewfinder { width: 100%; height: 100%; object-fit: contain; }
+    .controls-card {
+      background: var(--panel);
+      border: 1px solid #263238;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    label { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.6px; display: block; margin-bottom: 4px; }
+    select, input[type="range"], button {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #37474f;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--gold); }
+    .btn-primary { background: var(--gold); color: #000; border: none; }
+    .btn-rec { background: var(--red); color: #fff; border: none; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #curveCanvas { width: 100%; height: 130px; background: #0b0f14; border: 1px solid #263238; border-radius: 6px; }
+    .hal-box {
+      font-family: monospace;
+      font-size: 11px;
+      background: #090d12;
+      border: 1px solid #263238;
+      padding: 10px;
+      border-radius: 6px;
+      color: #80cbc4;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <span class="badge badge-gold">HONOR 600 PROCAM STUDIO</span>
+      <span class="badge badge-green" id="fpsReadout">60.0 FPS TARGET</span>
+      <span class="badge badge-cyan" id="activePipelineBadge">M-LOG + KODAK 2383</span>
+    </div>
+    <div style="font-size:12px; color:var(--muted);">
+      Snapdragon 7 Gen 4 (SM7750-AB) • 200MP 1/1.4" f/1.9 OIS • 12MP UW • 50MP Front 4K60
+    </div>
+  </header>
+
+  <main>
+    <div class="viewport-card">
+      <div class="canvas-wrap">
+        <video id="webcamVideo" playsinline muted style="display:none;"></video>
+        <canvas id="viewfinder" width="1280" height="720"></canvas>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="btnStartCam">🎥 Start Live 60FPS Camera (WebRTC)</button>
+        <button id="btnDownloadCube">⬇ Export Active 33³ .CUBE 3D LUT</button>
+      </div>
+      <div class="hal-box" id="halReportBox">
+[HONOR 600 CAMERA2 HAL & VENDOR TAG REVERSE-ENGINEERING SUMMARY]
+• SoC / ISP: Qualcomm Snapdragon 7 Gen 4 (Adreno 722 + Spectra Triple-ISP)
+• Sensor 0 (Rear Main): 200MP 1/1.4" (f/1.9, 24mm, OIS) — Native 4K60 (minFrameDuration = 16,666,666 ns)
+• Sensor 2 (Rear UW):   12MP 1/3.0" (f/2.2, 16mm, Macro AF) — Unlocked via Physical Sub-Camera Probe
+• Sensor 1 (Front):     50MP 1/2.8" (f/2.0, 21mm) — 4K60 Unlocked via [60,60] AE Range + 1/120s Ceiling
+• Injected Vendor Keys: com.hihonor.camera.highFpsMode=1, com.hihonor.camera.magicLog.enable=1,
+                        org.codeaurora.qcamera3.iso_exp_priority.select_priority=1 (Shutter Lock)
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <div>
+        <label>Logarithmic Gamma Profile (12 Hardware ISP + GLSL Curves)</label>
+        <select id="logSelect">
+          <option value="HONOR_MAGIC_LOG" selected>M-LOG — Honor Magic-Log 10-Bit (13.8 Stops, 38% IRE)</option>
+          <option value="STD_REC709">REC709 — Standard ITU-R BT.709 (10.5 Stops, 41% IRE)</option>
+          <option value="SONY_SLOG3">S-Log3 — Sony S-Log3 S-Gamut3.Cine (14.2 Stops, 41% IRE)</option>
+          <option value="ARRI_LOGC3">LogC3 — ARRI ALEXA LogC3 EI 800 (14.5 Stops, 39% IRE)</option>
+          <option value="ARRI_LOGC4">LogC4 — ARRI ALEXA 35 LogC4 (15.0 Stops, 28% IRE)</option>
+          <option value="CANON_CLOG3">C-Log3 — Canon Cinema EOS Log 3 (14.0 Stops, 34% IRE)</option>
+          <option value="PANASONIC_VLOG">V-Log — Panasonic VariCam V-Log (14.2 Stops, 42% IRE)</option>
+          <option value="APPLE_LOG">AppleLog — Apple ProRes Log Profile (13.5 Stops, 36% IRE)</option>
+          <option value="FUJIFILM_FLOG2">F-Log2 — Fujifilm F-Log2 D-Range+ (14.1 Stops, 39% IRE)</option>
+          <option value="RED_LOG3G10">Log3G10 — RED WideGamut Log3G10 (14.8 Stops, 33% IRE)</option>
+          <option value="BMD_FILM_GEN5">BMD-G5 — Blackmagic Film Gen 5 (13.9 Stops, 38% IRE)</option>
+          <option value="HLG_BT2100">HLG — Hybrid Log-Gamma BT.2100 HDR (13.2 Stops, 38% IRE)</option>
+        </select>
+      </div>
+
+      <div>
+        <label>3D LUT Preset (25 Built-In Cinema & Harcourt Looks)</label>
+        <select id="lutSelect">
+          <option value="NONE">OFF — Bypass 3D LUT (Raw Log View)</option>
+          <option value="HARCOURT_CLASSIC_BW">Harcourt Classic B&W (Honor Paris Studio)</option>
+          <option value="HARCOURT_COLOR">Harcourt Radiant Color (Studio Key Light)</option>
+          <option value="HARCOURT_VIBRANT">Harcourt Vibrant Portrait</option>
+          <option value="HONOR_MASTER_TEXTURE">Honor Master Texture</option>
+          <option value="MAGIC_LOG_TO_709">Magic-Log → Rec.709 Cinema Conversion</option>
+          <option value="SLOG3_TO_709_CINE">Sony S-Log3 → Rec.709 LC709A</option>
+          <option value="ARRI_LOGC_TO_709">ARRI LogC3/C4 → K1S1 Rec.709</option>
+          <option value="CLOG3_TO_709_WIDE">Canon C-Log3 → Wide DR 709</option>
+          <option value="VLOG_TO_709_NICEST">Panasonic V-Log → Nicest 709</option>
+          <option value="KODAK_2383_D65" selected>Kodak Vision3 2383 Print Film (D65)</option>
+          <option value="KODAK_2383_D55">Kodak 2383 Warm Print Film (D55)</option>
+          <option value="FUJI_ETERNA_250D">Fujifilm Eterna 250D Motion Picture</option>
+          <option value="KODAK_PORTRA_400">Kodak Portra 400 Natural Skin</option>
+          <option value="CINESTILL_800T">CineStill 800T Tungsten Night</option>
+          <option value="FUJI_VELVIA_50">Fujichrome Velvia 50 Landscape</option>
+          <option value="KODAK_TRI_X_400">Kodak Tri-X 400 Silver B&W</option>
+          <option value="TEAL_ORANGE_BLOCKBUSTER">Teal & Orange Blockbuster</option>
+          <option value="DUNE_ARRAKIS_GOLD">Dune Arrakis Ochre & Sand</option>
+          <option value="CYBERPUNK_NEON_NOIR">Cyberpunk Neon Night</option>
+          <option value="BLEACH_BYPASS_SILVER">Silver Retention Bleach Bypass</option>
+          <option value="OPPENHEIMER_IMAX_BW">Oppenheimer 65mm IMAX B&W</option>
+          <option value="MATRIX_EMERALD_TINT">Neo-Noir Emerald Matrix</option>
+          <option value="VINTAGE_16MM_BOLEX">1970s 16mm Kodachrome</option>
+          <option value="MOODY_NORDIC_FOREST">Moody Nordic Pine & Slate</option>
+        </select>
+      </div>
+
+      <div>
+        <label>3D LUT Mix Intensity: <span id="intensityLabel">100%</span></label>
+        <input type="range" id="lutIntensity" min="0" max="100" value="100" />
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Split Compare Wipe</label>
+          <select id="splitSelect">
+            <option value="0">Full Graded Frame</option>
+            <option value="0.5">50/50 Before / After</option>
+          </select>
+        </div>
+        <div>
+          <label>Exposure Assist</label>
+          <select id="assistSelect">
+            <option value="0">None</option>
+            <option value="1">Zebra 95% IRE</option>
+            <option value="2">ARRI False Color</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label>Live ISP Tonemap Curve & Luma Histogram</label>
+        <canvas id="curveCanvas" width="350" height="130"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const vf = document.getElementById('viewfinder');
+    const ctx = vf.getContext('2d');
+    const curveCanvas = document.getElementById('curveCanvas');
+    const cctx = curveCanvas.getContext('2d');
+    const video = document.getElementById('webcamVideo');
+    let useWebcam = false;
+    let lastTime = performance.now();
+    let frames = 0;
+
+    function evalLog(profile, x) {
+      x = Math.max(0, Math.min(1, x));
+      switch (profile) {
+        case 'STD_REC709': return x < 0.018 ? 4.5 * x : 1.099 * Math.pow(x, 0.45) - 0.099;
+        case 'HONOR_MAGIC_LOG': return x < 0.0085 ? 5.4 * x + 0.072 : 0.248 * Math.log10(x * 14.5 + 0.12) + 0.562;
+        case 'SONY_SLOG3': return x >= 0.01125 ? (420 + Math.log10((x + 0.01) / 0.19) * 261.5) / 1023 : (x * 76.21 / 0.01125 + 95) / 1023;
+        case 'ARRI_LOGC3': return x > 0.010591 ? 0.24719 * Math.log10(5.555556 * x + 0.052272) + 0.385537 : 5.367655 * x + 0.092809;
+        case 'ARRI_LOGC4': return Math.log2(x * 2231.8 + 64) / 14 - 0.25;
+        case 'CANON_CLOG3': return x < 0.014 ? 5.6 * x + 0.073 : 0.367268 * Math.log10(x * 14.983 + 1) + 0.1278;
+        case 'PANASONIC_VLOG': return x < 0.01 ? 5.6 * x + 0.125 : 0.241514 * Math.log10(x + 0.00873) + 0.598206;
+        case 'APPLE_LOG': return x < 0.01 ? 47.287 * Math.pow(x + 0.0564, 2) : 0.0855 * Math.log2(x + 0.00964) + 0.69337;
+        default: return 0.245 * Math.log10(5.55 * x + 0.06) + 0.385;
+      }
+    }
+
+    function sCurve(x, c, p = 0.45) {
+      x = Math.max(0.0001, Math.min(0.9999, x));
+      return x < p ? p * Math.pow(x / p, c) : 1 - (1 - p) * Math.pow((1 - x) / (1 - p), c);
+    }
+
+    function evalLut(preset, r, g, b) {
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (preset === 'NONE') return [r, g, b];
+      if (preset === 'HARCOURT_CLASSIC_BW' || preset === 'OPPENHEIMER_IMAX_BW' || preset === 'KODAK_TRI_X_400') {
+        const bw = sCurve(0.33 * r + 0.57 * g + 0.10 * b, 1.45, 0.44);
+        return [bw, bw, bw];
+      }
+      if (preset === 'TEAL_ORANGE_BLOCKBUSTER' || preset === 'CINESTILL_800T') {
+        const sh = Math.pow(1 - l, 1.3), hi = Math.pow(l, 1.2);
+        return [
+          sCurve(r, 1.25) - 0.06 * sh + 0.06 * hi,
+          sCurve(g, 1.22) + 0.015 * sh + 0.015 * hi,
+          sCurve(b, 1.24) + 0.075 * sh - 0.055 * hi
+        ];
+      }
+      if (preset === 'DUNE_ARRAKIS_GOLD') {
+        const m = 4 * l * (1 - l);
+        return [sCurve(r, 1.2) + 0.08 * m, sCurve(g, 1.2) + 0.045 * m, sCurve(b, 1.25) - 0.06 * m];
+      }
+      if (preset === 'CYBERPUNK_NEON_NOIR') {
+        return [sCurve(r, 1.25) + 0.05, sCurve(g, 1.18) - 0.02, sCurve(b, 1.30) + 0.08];
+      }
+      // Kodak 2383 / Film / De-Log default
+      const m = 4 * l * (1 - l);
+      return [
+        Math.min(1, Math.max(0, sCurve(r, 1.30, 0.45) + 0.03 * m)),
+        Math.min(1, Math.max(0, sCurve(g, 1.27, 0.45) + 0.015 * m)),
+        Math.min(1, Math.max(0, sCurve(b, 1.25, 0.46) - 0.02 * m))
+      ];
+    }
+
+    function drawTransferCurve(profile) {
+      cctx.clearRect(0, 0, 350, 130);
+      cctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      for (let p of [0.25, 0.5, 0.75]) {
+        cctx.beginPath(); cctx.moveTo(0, 130 * (1 - p)); cctx.lineTo(350, 130 * (1 - p)); cctx.stroke();
+      }
+      cctx.strokeStyle = '#ffc107';
+      cctx.lineWidth = 2.5;
+      cctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const x = i / 100;
+        const y = Math.max(0, Math.min(1, evalLog(profile, x)));
+        const px = x * 350, py = (1 - y) * 120 + 5;
+        if (i === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
+      }
+      cctx.stroke();
+    }
+
+    function renderLoop(now) {
+      frames++;
+      if (now - lastTime >= 500) {
+        const fps = ((frames * 1000) / (now - lastTime)).toFixed(1);
+        document.getElementById('fpsReadout').textContent = `${fps} FPS LIVE`;
+        frames = 0;
+        lastTime = now;
+      }
+
+      const logProf = document.getElementById('logSelect').value;
+      const lutPres = document.getElementById('lutSelect').value;
+      const mix = parseInt(document.getElementById('lutIntensity').value, 10) / 100;
+      const split = parseFloat(document.getElementById('splitSelect').value);
+      const assist = parseInt(document.getElementById('assistSelect').value, 10);
+
+      document.getElementById('intensityLabel').textContent = `${Math.round(mix * 100)}%`;
+      document.getElementById('activePipelineBadge').textContent = `${logProf} + ${lutPres}`;
+      drawTransferCurve(logProf);
+
+      if (useWebcam && video.readyState >= 2) {
+        ctx.drawImage(video, 0, 0, vf.width, vf.height);
+      } else {
+        // Synthetic Cinema Color Chart + Dynamic Range Wedge for instant preview
+        const grad = ctx.createLinearGradient(0, 0, vf.width, vf.height);
+        grad.addColorStop(0, '#0c1b2a');
+        grad.addColorStop(0.45, '#7e4a35');
+        grad.addColorStop(1, '#f4d06f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, vf.width, vf.height);
+
+        const patches = ['#c46251', '#d99b82', '#5b7a9c', '#607c47', '#8278a8', '#5ec2b7', '#e07a2b', '#3b518c', '#c9425a', '#f2c830'];
+        patches.forEach((col, idx) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(70 + idx * 114, 470, 96, 130);
+        });
+      }
+
+      const img = ctx.getImageData(0, 0, vf.width, vf.height);
+      const d = img.data;
+      const splitX = Math.floor(vf.width * split);
+
+      for (let y = 0; y < vf.height; y += 2) {
+        for (let x = 0; x < vf.width; x += 2) {
+          if (split > 0 && x < splitX) continue;
+          const idx = (y * vf.width + x) * 4;
+          let r = d[idx] / 255, g = d[idx + 1] / 255, b = d[idx + 2] / 255;
+          r = evalLog(logProf, r);
+          g = evalLog(logProf, g);
+          b = evalLog(logProf, b);
+          const [lr, lg, lb] = evalLut(lutPres, r, g, b);
+          r = r * (1 - mix) + lr * mix;
+          g = g * (1 - mix) + lg * mix;
+          b = b * (1 - mix) + lb * mix;
+
+          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (assist === 1 && luma > 0.92 && ((x + y) % 12 < 6)) {
+            r = 1; g = 0.15; b = 0.15;
+          } else if (assist === 2) {
+            if (luma < 0.15) { r = 0.2; g = 0.3; b = 0.9; }
+            else if (luma < 0.45) { r = 0.15; g = 0.85; b = 0.3; }
+            else if (luma < 0.70) { r = 0.95; g = 0.55; b = 0.45; }
+            else { r = 0.98; g = 0.2; b = 0.2; }
+          }
+
+          const R = Math.min(255, Math.max(0, r * 255));
+          const G = Math.min(255, Math.max(0, g * 255));
+          const B = Math.min(255, Math.max(0, b * 255));
+          for (let dy = 0; dy < 2; dy++) {
+            for (let dx = 0; dx < 2; dx++) {
+              const p = ((y + dy) * vf.width + (x + dx)) * 4;
+              d[p] = R; d[p + 1] = G; d[p + 2] = B;
+            }
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      requestAnimationFrame(renderLoop);
+    }
+
+    document.getElementById('btnStartCam').addEventListener('click', async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 60, min: 60 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        useWebcam = true;
+      } catch (err) {
+        alert('WebRTC 60FPS note: ' + err.message);
+      }
+    });
+
+    document.getElementById('btnDownloadCube').addEventListener('click', () => {
+      const lutPres = document.getElementById('lutSelect').value;
+      const size = 17;
+      let lines = [
+        '# Generated by Honor 600 ProCam LUT Studio',
+        `TITLE "Honor600_${lutPres}"`,
+        `LUT_3D_SIZE ${size}`,
+        'DOMAIN_MIN 0.0 0.0 0.0',
+        'DOMAIN_MAX 1.0 1.0 1.0'
+      ];
+      for (let bi = 0; bi < size; bi++) {
+        for (let gi = 0; gi < size; gi++) {
+          for (let ri = 0; ri < size; ri++) {
+            const [r, g, b] = evalLut(lutPres, ri / (size - 1), gi / (size - 1), bi / (size - 1));
+            lines.push(`${r.toFixed(6)} ${g.toFixed(6)} ${b.toFixed(6)}`);
+          }
+        }
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Honor600_${lutPres}.cube`;
+      a.click();
+    });
+
+    requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>

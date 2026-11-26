@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cinema_black">
+
+    <!-- Real-Time OpenGL ES 3.0 60FPS 3D LUT + Log Viewfinder -->
+    <android.opengl.GLSurfaceView
+        android:id="@+id/glSurfaceView"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toTopOf="@+id/controlPanelScroll"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Top Cinema Telemetry HUD Bar -->
+    <LinearLayout
+        android:id="@+id/topTelemetryBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="#B80D1117"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:padding="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvAppTitleBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#33FFC107"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="HONOR 600 PRO HAL"
+                android:textColor="@color/honor_gold"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLiveFpsBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="#3300E676"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="60.0 FPS"
+                android:textColor="@color/fps_green"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvActiveLogBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="#3329B6F6"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="M-LOG"
+                android:textColor="@color/log_cyan"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvActiveLutBadge"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="M-Log→709"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnHalInspector"
+                style="@style/Widget.AppCompat.Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:backgroundTint="@color/panel_surface"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:text="HAL DUMP"
+                android:textColor="@color/honor_gold"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvExposureTelemetry"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1/120s • ISO 200 • AE [60,60]"
+                android:textColor="@color/honor_gold"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvHalStatusBanner"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Honor 600 200MP 1/1.4&quot; OIS • 60FPS Locked • ISP Tonemap Active"
+                android:textColor="#B0BEC5"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Live Luma IRE Histogram & Log Transfer Curve Overlay -->
+    <com.honor600.procam.ui.ProWaveformView
+        android:id="@+id/proWaveformView"
+        android:layout_width="195dp"
+        android:layout_height="96dp"
+        android:layout_margin="10dp"
+        app:layout_constraintBottom_toTopOf="@+id/assistToolbar"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Quick Cinema Monitoring Assist Bar over Viewfinder Bottom -->
+    <LinearLayout
+        android:id="@+id/assistToolbar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="#B80D1117"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="4dp"
+        app:layout_constraintBottom_toTopOf="@+id/controlPanelScroll"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <Button
+            android:id="@+id/btnSplitCompare"
+            style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/panel_surface"
+            android:text="50/50 SPLIT"
+            android:textColor="@color/white"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnAssistMode"
+            style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/panel_surface"
+            android:text="ASSIST: OFF"
+            android:textColor="@color/honor_gold"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnImportCube"
+            style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/panel_surface"
+            android:text="+ .CUBE LUT"
+            android:textColor="@color/log_cyan"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnExportCube"
+            style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/panel_surface"
+            android:text="EXP .CUBE"
+            android:textColor="@color/fps_green"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <!-- Bottom Cinema Control Deck (Sensors, 60FPS Lock, 12 Logs, 25 3D LUTs, Manual Controls) -->
+    <ScrollView
+        android:id="@+id/controlPanelScroll"
+        android:layout_width="0dp"
+        android:layout_height="310dp"
+        android:background="@color/panel_dark"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <!-- Primary Capture Deck: Photo Snapshot + 60FPS Video Record -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingBottom="6dp">
+
+                <Button
+                    android:id="@+id/btnCapturePhoto"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/panel_surface"
+                    android:text="◎ PHOTO (LUT+LOG)"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnRecord60Fps"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1.2"
+                    android:backgroundTint="@color/record_red"
+                    android:text="● REC 60FPS"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Sensor Selector (200MP Main / 12MP Ultrawide / 50MP Front / Unlocked Physical IDs) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="HONOR 600 PHYSICAL &amp; LOGICAL SENSOR MODULE"
+                android:textColor="@color/honor_gold"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinnerSensorLens"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:background="@color/panel_surface" />
+
+            <!-- 60FPS Unlock Mode & Resolution Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="60FPS HAL UNLOCK MODE"
+                        android:textColor="@color/fps_green"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/spinnerFpsMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:background="@color/panel_surface" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="RESOLUTION &amp; BITRATE"
+                        android:textColor="@color/fps_green"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/spinnerResolution"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:background="@color/panel_surface" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Logarithmic Gamma Profile Selector (12 Hardware ISP Tonemap + Shader Logs) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="LOGARITHMIC GAMMA PROFILE (ISP 64-PT TONEMAP + GLSL)"
+                android:textColor="@color/log_cyan"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinnerLogProfile"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:background="@color/panel_surface" />
+
+            <!-- 3D LUT Category + Preset Selector -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="3D LUT ENGINE (25 PRESETS + .CUBE TRILINEAR GPU)"
+                android:textColor="@color/honor_gold"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Spinner
+                    android:id="@+id/spinnerLutCategory"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="0.85"
+                    android:background="@color/panel_surface" />
+
+                <Spinner
+                    android:id="@+id/spinnerLutPreset"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1.4"
+                    android:background="@color/panel_surface" />
+            </LinearLayout>
+
+            <!-- LUT Intensity Blend Slider -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="3D LUT MIX:"
+                    android:textColor="@color/white"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seekBarLutIntensity"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="100" />
+
+                <TextView
+                    android:id="@+id/tvLutIntensityVal"
+                    android:layout_width="38dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="100%"
+                    android:textColor="@color/honor_gold"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Manual Shutter Ceiling & ISO Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SHUTTER SPEED (180° LOCK)"
+                        android:textColor="#B0BEC5"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/spinnerShutter"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:background="@color/panel_surface" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="0.8"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SENSOR ISO"
+                        android:textColor="#B0BEC5"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/spinnerIso"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:background="@color/panel_surface" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

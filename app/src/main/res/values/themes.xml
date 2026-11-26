@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Honor600ProCam" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/honor_gold</item>
+        <item name="colorPrimaryVariant">@color/panel_dark</item>
+        <item name="colorOnPrimary">@color/cinema_black</item>
+        <item name="android:statusBarColor">@color/cinema_black</item>
+        <item name="android:navigationBarColor">@color/panel_dark</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cinema_black">#090C10</color>
+    <color name="panel_dark">#11161D</color>
+    <color name="panel_surface">#1E2631</color>
+    <color name="honor_gold">#FFC107</color>
+    <color name="fps_green">#00E676</color>
+    <color name="log_cyan">#29B6F6</color>
+    <color name="record_red">#D32F2F</color>
+    <color name="white">#FFFFFF</color>
+</resources>
